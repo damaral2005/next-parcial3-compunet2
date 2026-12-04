@@ -1,4 +1,6 @@
+import { AssignStudentsForm } from '@/components/programs/AssignStudentsForm'
 import { getProgram } from '@/lib/program-api'
+import { getStudents } from '@/lib/student-api'
 import { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { Suspense } from 'react'
@@ -15,6 +17,10 @@ async function ProgramDetail({params}: Pick<PageProps<"/programs/[id]">, "params
   if(!program) notFound();
 
   const students = program.students ?? [];
+  const assignedIds = new Set(students.map((student) => student.id));
+  const availableStudents = (await getStudents())
+    .filter((student) => !assignedIds.has(student.id))
+    .map(({id, name, email}) => ({id, name, email}));
 
   return (
     <article className='space-y-3'>
@@ -33,11 +39,12 @@ async function ProgramDetail({params}: Pick<PageProps<"/programs/[id]">, "params
       ) : (
         <p className='text-slate-500'>Este programa no tiene estudiantes</p>
       )}
+      <h2 className='text-xl font-bold'>Asignar estudiantes</h2>
+      <AssignStudentsForm programId={program.id} students={availableStudents}/>
     </article>
   )
 }
 
-// TODO Reto 4: formulario para asignar estudiantes (AssignStudentsForm)
 export default function ProgramDetailPage({params}: PageProps<"/programs/[id]">) {
   return (
     <Suspense fallback={<p>Cargando programa...</p>}>
